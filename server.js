@@ -2,18 +2,20 @@ const http = require("http");
 const { WebSocketServer } = require("ws");
 
 const PORT = process.env.PORT || 8080;
-const rooms = new Map(); // code -> { host: ws, guest: ws | null }
+const rooms = new Map();
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
   res.end("Marmeladki Relay OK | Active rooms: " + rooms.size);
 });
 
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, perMessageDeflate: false });
 
 wss.on("connection", (ws, req) => {
+  if (req.socket) req.socket.setNoDelay(true);
+
   const url = new URL(req.url, `http://${req.headers.host}`);
-  const role = url.searchParams.get("role"); // "host" | "guest"
+  const role = url.searchParams.get("role");
   const code = (url.searchParams.get("code") || "").trim();
 
   if (role === "host") {
